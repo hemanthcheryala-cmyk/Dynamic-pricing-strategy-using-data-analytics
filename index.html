@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Real Estate Dynamic Pricing System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #1e3c72, #2a5298);
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 950px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0px 8px 20px rgba(0,0,0,0.2);
+        }
+
+        h1, h3 {
+            text-align: center;
+        }
+
+        h1 { color: #1e3c72; }
+        h3 { color: #444; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            background: #1e3c72;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16305c;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-left: 5px solid green;
+            text-align: center;
+            font-weight: bold;
+            color: green;
+            border-radius: 8px;
+            font-size: 22px;
+        }
+
+        .category {
+            margin-top: 10px;
+            font-size: 20px;
+            color: #d35400;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: collapse;
+        }
+
+        table, th, td {
+            border: 1px solid #aaa;
+        }
+
+        th {
+            background: #1e3c72;
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+            cursor: pointer;
+        }
+
+        .footer {
+            margin-top: 25px;
+            text-align: center;
+            color: #555;
+            font-size: 14px;
+        }
+
+        canvas {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>AI-Based Real Estate Dynamic Pricing System</h1>
+    <h3>Dynamic Pricing Strategy using Data Analytics</h3>
+
+    <form action="/predict" method="post">
+        <div class="form-grid">
+            <div>
+                <label>Enter Area (sq ft)</label>
+                <input type="number" name="area" required>
+            </div>
+
+            <div>
+                <label>Enter Bedrooms</label>
+                <input type="number" name="bedrooms" required>
+            </div>
+
+            <div>
+                <label>Enter Bathrooms</label>
+                <input type="number" name="bathrooms" required>
+            </div>
+
+            <div>
+                <label>Enter House Age (years)</label>
+                <input type="number" name="age" required>
+            </div>
+
+            <div>
+                <label>Enter Garage Capacity</label>
+                <input type="number" name="garage" required>
+            </div>
+        </div>
+
+        <button type="submit">Predict Property Price</button>
+    </form>
+
+    {% if prediction %}
+    <div class="result">
+        Predicted Property Price: {{ prediction }}
+    </div>
+
+    <div class="category">
+        Property Category: {{ category }}
+    </div>
+    {% endif %}
+
+    <h3>Prediction History</h3>
+
+    <label>Select Currency</label>
+    <select id="currency">
+        <option value="INR">India (₹)</option>
+        <option value="USD">USA ($)</option>
+        <option value="GBP">UK (£)</option>
+        <option value="EUR">Europe (€)</option>
+    </select>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Area</th>
+            <th>Bedrooms</th>
+            <th>Bathrooms</th>
+            <th>Age</th>
+            <th>Garage</th>
+            <th>Predicted Price</th>
+        </tr>
+
+        {% for row in records %}
+        <tr onclick="convertSingleRow(this)">
+            <td>{{ row[0] }}</td>
+            <td>{{ row[1] }}</td>
+            <td>{{ row[2] }}</td>
+            <td>{{ row[3] }}</td>
+            <td>{{ row[4] }}</td>
+            <td>{{ row[5] }}</td>
+            <td class="price-cell" data-original="{{ row[6] }}">
+                ₹{{ "{:,.2f}".format(row[6]) }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h3>Prediction Analytics Chart</h3>
+    <canvas id="priceChart"></canvas>
+
+    <div class="footer">
+        Project: Dynamic Pricing Strategy using Data Analytics<br>
+        Department of AIML
+    </div>
+</div>
+
+<script>
+function convertSingleRow(row) {
+    let currency = document.getElementById("currency").value;
+    let symbol = "₹";
+    let divisor = 1;
+
+    if (currency === "USD") {
+        symbol = "$";
+        divisor = 83;
+    } else if (currency === "GBP") {
+        symbol = "£";
+        divisor = 105;
+    } else if (currency === "EUR") {
+        symbol = "€";
+        divisor = 90;
+    }
+
+    let priceCell = row.querySelector(".price-cell");
+    let original = parseFloat(priceCell.getAttribute("data-original"));
+    let converted = original / divisor;
+
+    priceCell.innerText = symbol + converted.toFixed(2);
+}
+
+let labels = [{% for row in records %}"{{ row[0] }}",{% endfor %}];
+let prices = [{% for row in records %}{{ row[6] }},{% endfor %}];
+
+new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Predicted Price History',
+            data: prices,
+            fill: false,
+            tension: 0.1
+        }]
+    }
+});
+</script>
+
+</body>
+</html>
